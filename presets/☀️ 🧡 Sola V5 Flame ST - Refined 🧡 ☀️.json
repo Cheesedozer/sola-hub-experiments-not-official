@@ -59,7 +59,7 @@
             {
                 "id": "1f5ede9c16fb7ea3c94964b73920fbe9",
                 "scriptName": "00.01 Prose: Unwrap Hard-Wrapped Lines",
-                "findRegex": "/((?:\\(\\([Oo][Oo][Cc]\\b[\\s\\S]*?\\)\\)|<scene_break\\b[^<>]*\\/?>|<(letter|sms|discord|parchment|sms_chat|discord_chat|terminal|notification|retainer|poem|journal|lore|codex|translate|cipher|sense|easel|chatterbox|world_state|sola_hud|sola_easel|hud_summary|easel_summary|details|blockquote|pre|table|thought|chapter|tempo|fengine|bond|cabinet|thought_engine|date|wardrobe|inventory|scene_cast|scene_state|bodies|roster|story_notes|solatag|char_matrix|heart|current|arrow|omen|monitor|sola_choices|sola_council_notes|sola_footnote)(:[^\\s<>]+)?(?=[\\s>])[^<>]*>[\\s\\S]*?(?:<\\/\\2\\3\\s*>|(?![\\s\\S]))))|^([^\\r\\n]{39,}[^\\s.!?…\"'”’“‘*_~)\\]}`>])[ \\t]*\\r?\\n[ \\t]*(?=[a-z])/gm",
+                "findRegex": "/((?:\\(\\([Oo][Oo][Cc]\\b[\\s\\S]*?\\)\\)|<scene_break\\b[^<>]*\\/?>|<(letter|sms|discord|parchment|sms_chat|discord_chat|terminal|notification|retainer|poem|journal|lore|codex|translate|cipher|sense|easel|chatterbox|world_state|story_review|storyreview|story_plan|lightning|sola_hud|sola_easel|hud_summary|easel_summary|details|blockquote|pre|table|thought|chapter|tempo|fengine|bond|cabinet|thought_engine|date|wardrobe|inventory|scene_cast|scene_state|bodies|roster|story_notes|solatag|char_matrix|heart|current|arrow|omen|monitor|sola_choices|sola_council_notes|sola_footnote)(:[^\\s<>]+)?(?=[\\s>])[^<>]*>[\\s\\S]*?(?:<\\/\\2\\3\\s*>|(?![\\s\\S]))))|^([^\\r\\n]{39,}[^\\s.!?…\"'”’“‘*_~)\\]}`>])[ \\t]*\\r?\\n[ \\t]*(?=[a-z])/gm",
                 "replaceString": "$1$4 ",
                 "trimStrings": [],
                 "placement": [
@@ -8790,6 +8790,24 @@
                 "description": "Renders <world_state> as a subtle collapsed clickable drawer."
             },
             {
+                "id": "501a0001000040008000000000000105",
+                "scriptName": "02.18 Display: Leaked Story Review Drawer",
+                "findRegex": "/<\\s*(story_review|storyreview|story_plan|lightning)\\b[^>]*>\\s*([\\s\\S]*?)\\s*<\\/\\s*\\1\\s*>[ \\t]*\\r?\\n?/gi",
+                "replaceString": "<details class=\"sola-story-review\" style=\"margin-bottom:0.65em;opacity:0.68;font-size:0.84em;border-bottom:1px solid rgba(160,150,140,0.22);padding-bottom:0.35em;\"><summary style=\"cursor:pointer;user-select:none;letter-spacing:0.04em;opacity:0.85;\">Story Review</summary><div style=\"white-space:pre-line;padding:0.45em 0.65em;margin-top:0.3em;border-left:2px solid rgba(160,150,140,0.35);line-height:1.45;\">$2</div></details>\n",
+                "trimStrings": [],
+                "placement": [
+                    2
+                ],
+                "disabled": false,
+                "runOnEdit": false,
+                "markdownOnly": true,
+                "promptOnly": false,
+                "minDepth": null,
+                "maxDepth": null,
+                "substituteRegex": 0,
+                "description": "Collapses any leaked <story_review>, <storyreview>, <story_plan>, or <lightning> block into a clickable drawer."
+            },
+            {
                 "id": "2b95afb7643c97309482e0762ffb5ee7",
                 "scriptName": "99.02 Whitespace: Collapse Inter-Tag Newlines",
                 "findRegex": "/(?<=<\\/(?:details|summary|style|svg|path|g|circle|rect|ul|ol|li|p|table|tr|td|th)>|<(?:br|hr)\\s*\\/?>)[^\\S\\n]*\\r?\\n[^\\S\\n]*</g",
@@ -8915,6 +8933,24 @@
                 "maxDepth": null,
                 "substituteRegex": 0,
                 "description": "Strips older <arrow> blocks from prompt history."
+            },
+            {
+                "id": "501a0001000040008000000000000106",
+                "scriptName": "02.19 Saver: Leaked Story Review",
+                "findRegex": "/<\\s*(story_review|storyreview|story_plan|lightning)\\b[\\s\\S]*?<\\/\\s*\\1\\s*>[ \\t]*\\r?\\n?/gi",
+                "replaceString": "",
+                "trimStrings": [],
+                "placement": [
+                    2
+                ],
+                "disabled": false,
+                "runOnEdit": false,
+                "markdownOnly": false,
+                "promptOnly": true,
+                "minDepth": 1,
+                "maxDepth": null,
+                "substituteRegex": 0,
+                "description": "Strips any leaked <story_review>, <storyreview>, <story_plan>, or <lightning> blocks from history immediately on the next turn."
             }
         ]
     },
@@ -10595,7 +10631,7 @@
         {
             "identifier": "01a0debb-b416-7056-a4a8-d2ea76b18fbb",
             "name": "Lightning Story Review ⚡",
-            "content": "{{// Optional ultra-brief CoT alternative (OFF by default). Four telegraphic lines in plain English, zero Heart voice.}}{{trim}}{{setvar::sola_review_lightning::1}}{{setvar::sola_lightning::\n<story_plan>\nBefore writing, think in plain, telegraphic English (4 lines max, no persona roleplay, no prose drafting):\n1. DIRECTION & CAMERA: user cue, room/light/positions, who knows what.\n2. WORLD FORCE: one off-screen actor, deadline, or prior consequence moving now.\n3. NPC GMC: each active NPC's goal, reason, and pushback.\n4. BEAT & END: concrete shift, fresh opener, live ending.\nStop planning immediately after line 4 and write the reply.\n{{getvar::sola_core_post}}\n</story_plan>}}{{setvar::sola_lightning_ssr::\n<lightning>\nKeep the 4-point plan above ultra-brief: one telegraphic line per point, then immediately write the prose.\n{{getvar::sola_core_post}}\n</lightning>}}{{trim}}",
+            "content": "{{// Optional ultra-brief CoT alternative (OFF by default). Four telegraphic lines in plain English, zero Heart voice, kept strictly inside internal thinking.}}{{trim}}{{setvar::sola_review_lightning::1}}{{setvar::sola_lightning::\n## quick pre-write plan (private thinking only)\nBefore writing, think in plain, telegraphic English inside your private reasoning (4 lines max, no persona roleplay, no prose drafting). NEVER print this plan, numbered steps, or planning tags in the visible message — start visible output directly with story prose:\n1. DIRECTION & CAMERA: user cue, room/light/positions, who knows what.\n2. WORLD FORCE: one off-screen actor, deadline, or prior consequence moving now.\n3. NPC GMC: each active NPC's goal, reason, and pushback.\n4. BEAT & END: concrete shift, fresh opener, live ending.\nStop planning immediately after line 4 and begin the story prose.\n{{getvar::sola_core_post}}}}{{setvar::sola_lightning_ssr::\n### brevity override\nKeep the 4-point private plan above ultra-brief: one telegraphic line per point inside thinking only, never printed in the reply, then immediately write the prose.\n{{getvar::sola_core_post}}}}{{trim}}",
             "role": "system",
             "enabled": false,
             "system_prompt": false,
@@ -10623,7 +10659,7 @@
         {
             "identifier": "01a0debb-b416-7053-b516-4d1d34fa7c31",
             "name": "Sola's Story Review ⭐",
-            "content": "{{// Default ON. Lean 4-point plain-English pre-write plan tuned for Gemini low/medium reasoning: Direction & Camera, World Forces, NPC GMC, and Beat & Shape. Zero Heart voice in CoT.}}{{trim}}{{#setvar::sola_core_SSR}}\n<story_review>\n{{getvar::sola_truth}}\n\n## pre-write plan (plain reasoning)\nBefore writing, run this brief 4-step check inside your thinking in plain, normal English — do NOT roleplay any Mind persona inside thinking, and do NOT draft trial prose or count words.{{#if {{getvar::sola_core_OOC}}}} (If the user's message is pure OOC, skip this plan and answer directly in the OOC wrapper.){{/if}}\n\n1. **Direction & Camera:** What did the user direct or initiate, and where is the camera? Lock physical room layout, light/weather, distances, attire/gear, and what each NPC actually knows (no telepathy).\n2. **World Forces & Ripples:** {{#if {{getvar::sola_opt_worldstate}}}}Check the previous `<world_state>`. {{/if}}Which active off-screen force, deadline, or consequence of a prior action advances or ripples into this scene on its own?\n3. **NPC GMC (Goal, Motivation, Conflict):** For the 1-2 active NPCs, state each one's concrete want right now, why it matters to them, and what puts them in friction or pushback — keeping their distinct voice and established flaws intact.\n4. **Beat & Shape:** Lock the concrete shift this turn delivers, choose an opener different from last turn, verify active formatting (such as dialogue colors), and pick a live beat to end on.\n\nOnce step 4 is settled, stop thinking and write the reply in one continuous pass.\n{{#if {{getvar::sola_review_lightning}}}}{{else}}{{getvar::sola_core_post}}{{/if}}\n</story_review>\n{{getvar::sola_lightning_ssr}}{{/setvar}}{{trim}}",
+            "content": "{{// Default ON. Lean 4-point plain-English pre-write plan tuned for Gemini low/medium reasoning: Direction & Camera, World Forces, NPC GMC, and Beat & Shape. Zero Heart voice or XML tags in CoT.}}{{trim}}{{#setvar::sola_core_SSR}}\n{{getvar::sola_truth}}\n\n## pre-write plan (private thinking only)\nBefore writing, run this brief 4-step check strictly inside your private internal reasoning in plain, normal English — do NOT roleplay any Mind persona inside thinking, and do NOT draft trial prose or count words. NEVER output this plan, numbered steps, or planning XML tags in the visible chat message; if internal reasoning is unavailable, run the check silently and start the visible reply directly with story prose.{{#if {{getvar::sola_core_OOC}}}} (If the user's message is pure OOC, skip this plan and answer directly in the OOC wrapper.){{/if}}\n\n1. **Direction & Camera:** What did the user direct or initiate, and where is the camera? Lock physical room layout, light/weather, distances, attire/gear, and what each NPC actually knows (no telepathy).\n2. **World Forces & Ripples:** {{#if {{getvar::sola_opt_worldstate}}}}Check the previous `<world_state>`. {{/if}}Which active off-screen force, deadline, or consequence of a prior action advances or ripples into this scene on its own?\n3. **NPC GMC (Goal, Motivation, Conflict):** For the 1-2 active NPCs, state each one's concrete want right now, why it matters to them, and what puts them in friction or pushback — keeping their distinct voice and established flaws intact.\n4. **Beat & Shape:** Lock the concrete shift this turn delivers, choose an opener different from last turn, verify active formatting (such as dialogue colors), and pick a live beat to end on.\n\nOnce step 4 is settled, close thinking and begin the visible reply directly with story prose.\n{{#if {{getvar::sola_review_lightning}}}}{{else}}{{getvar::sola_core_post}}{{/if}}\n{{getvar::sola_lightning_ssr}}{{/setvar}}{{trim}}",
             "role": "system",
             "enabled": true,
             "system_prompt": false,

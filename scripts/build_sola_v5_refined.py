@@ -1550,23 +1550,21 @@ EDITS = {
     },
     IDS["lightning"]: {
         "content": (
-            "{{// Optional ultra-brief CoT alternative (OFF by default). Four telegraphic lines in plain English, zero Heart voice.}}{{trim}}"
+            "{{// Optional ultra-brief CoT alternative (OFF by default). Four telegraphic lines in plain English, zero Heart voice, kept strictly inside internal thinking.}}{{trim}}"
             "{{setvar::sola_review_lightning::1}}"
             "{{setvar::sola_lightning::\n"
-            "<story_plan>\n"
-            "Before writing, think in plain, telegraphic English (4 lines max, no persona roleplay, no prose drafting):\n"
+            "## quick pre-write plan (private thinking only)\n"
+            "Before writing, think in plain, telegraphic English inside your private reasoning (4 lines max, no persona roleplay, no prose drafting). NEVER print this plan, numbered steps, or planning tags in the visible message — start visible output directly with story prose:\n"
             "1. DIRECTION & CAMERA: user cue, room/light/positions, who knows what.\n"
             "2. WORLD FORCE: one off-screen actor, deadline, or prior consequence moving now.\n"
             "3. NPC GMC: each active NPC's goal, reason, and pushback.\n"
             "4. BEAT & END: concrete shift, fresh opener, live ending.\n"
-            "Stop planning immediately after line 4 and write the reply.\n"
-            "{{getvar::sola_core_post}}\n"
-            "</story_plan>}}"
+            "Stop planning immediately after line 4 and begin the story prose.\n"
+            "{{getvar::sola_core_post}}}}"
             "{{setvar::sola_lightning_ssr::\n"
-            "<lightning>\n"
-            "Keep the 4-point plan above ultra-brief: one telegraphic line per point, then immediately write the prose.\n"
-            "{{getvar::sola_core_post}}\n"
-            "</lightning>}}{{trim}}"
+            "### brevity override\n"
+            "Keep the 4-point private plan above ultra-brief: one telegraphic line per point inside thinking only, never printed in the reply, then immediately write the prose.\n"
+            "{{getvar::sola_core_post}}}}{{trim}}"
         ),
     },
     IDS["stsh"]: {
@@ -1580,19 +1578,17 @@ EDITS = {
     },
     IDS["story_review"]: {
         "content": (
-            "{{// Default ON. Lean 4-point plain-English pre-write plan tuned for Gemini low/medium reasoning: Direction & Camera, World Forces, NPC GMC, and Beat & Shape. Zero Heart voice in CoT.}}{{trim}}"
+            "{{// Default ON. Lean 4-point plain-English pre-write plan tuned for Gemini low/medium reasoning: Direction & Camera, World Forces, NPC GMC, and Beat & Shape. Zero Heart voice or XML tags in CoT.}}{{trim}}"
             "{{#setvar::sola_core_SSR}}\n"
-            "<story_review>\n"
             "{{getvar::sola_truth}}\n\n"
-            "## pre-write plan (plain reasoning)\n"
-            "Before writing, run this brief 4-step check inside your thinking in plain, normal English — do NOT roleplay any Mind persona inside thinking, and do NOT draft trial prose or count words.{{#if {{getvar::sola_core_OOC}}}} (If the user's message is pure OOC, skip this plan and answer directly in the OOC wrapper.){{/if}}\n\n"
+            "## pre-write plan (private thinking only)\n"
+            "Before writing, run this brief 4-step check strictly inside your private internal reasoning in plain, normal English — do NOT roleplay any Mind persona inside thinking, and do NOT draft trial prose or count words. NEVER output this plan, numbered steps, or planning XML tags in the visible chat message; if internal reasoning is unavailable, run the check silently and start the visible reply directly with story prose.{{#if {{getvar::sola_core_OOC}}}} (If the user's message is pure OOC, skip this plan and answer directly in the OOC wrapper.){{/if}}\n\n"
             "1. **Direction & Camera:** What did the user direct or initiate, and where is the camera? Lock physical room layout, light/weather, distances, attire/gear, and what each NPC actually knows (no telepathy).\n"
             "2. **World Forces & Ripples:** {{#if {{getvar::sola_opt_worldstate}}}}Check the previous `<world_state>`. {{/if}}Which active off-screen force, deadline, or consequence of a prior action advances or ripples into this scene on its own?\n"
             "3. **NPC GMC (Goal, Motivation, Conflict):** For the 1-2 active NPCs, state each one's concrete want right now, why it matters to them, and what puts them in friction or pushback — keeping their distinct voice and established flaws intact.\n"
             "4. **Beat & Shape:** Lock the concrete shift this turn delivers, choose an opener different from last turn, verify active formatting (such as dialogue colors), and pick a live beat to end on.\n\n"
-            "Once step 4 is settled, stop thinking and write the reply in one continuous pass.\n"
+            "Once step 4 is settled, close thinking and begin the visible reply directly with story prose.\n"
             "{{#if {{getvar::sola_review_lightning}}}}{{else}}{{getvar::sola_core_post}}{{/if}}\n"
-            "</story_review>\n"
             "{{getvar::sola_lightning_ssr}}{{/setvar}}{{trim}}"
         ),
     },
@@ -1787,13 +1783,17 @@ def apply_regex_fixes(regex_scripts):
                 return idx, s
         raise KeyError(f"Regex script starting with {prefix!r} not found")
 
-    # 1. Protect <world_state> inside 00.01 Prose: Unwrap Hard-Wrapped Lines
+    # 1. Protect <world_state> and leaked thinking tags inside 00.01 Prose: Unwrap Hard-Wrapped Lines
     idx, s0001 = find_by_prefix("00.01 ")
     if "world_state|" not in s0001["findRegex"]:
         old = s0001["findRegex"]
         assert "sola_hud|" in old, "Expected sola_hud| inside 00.01 regex"
-        s0001["findRegex"] = old.replace("sola_hud|", "world_state|sola_hud|", 1)
-        changes.append(f"[{idx}] 00.01 Prose Unwrap: added 'world_state' to protected tag list")
+        s0001["findRegex"] = old.replace(
+            "sola_hud|",
+            "world_state|story_review|storyreview|story_plan|lightning|sola_hud|",
+            1,
+        )
+        changes.append(f"[{idx}] 00.01 Prose Unwrap: added 'world_state' and review tags to protected tag list")
 
     # 2. Fix [424] 00.02 HTML Font Tag Remover for <tilt deg="5">...</tilt>
     idx, s0002 = find_by_prefix("00.02 ")
@@ -1821,7 +1821,7 @@ def apply_regex_fixes(regex_scripts):
     s_margin["findRegex"] = r"/<\s*sola_footnote\b[^>]*>[\s\S]*?<\/\s*sola_footnote\s*>/gi"
     changes.append(f"[{idx}] 18.06 Saver: Marginalia: hardened opening/closing tag regex")
 
-    # 5. Add Display regex for <world_state> right before 99.02 Whitespace Collapse
+    # 5. Add Display regexes for <world_state> and leaked <story_review> right before 99.02 Whitespace Collapse
     ws_display = {
         "id": "501a0001000040008000000000000101",
         "scriptName": "02.14 Display: World State Drawer",
@@ -1844,11 +1844,35 @@ def apply_regex_fixes(regex_scripts):
         "substituteRegex": 0,
         "description": "Renders <world_state> as a subtle collapsed clickable drawer.",
     }
+    sr_display = {
+        "id": "501a0001000040008000000000000105",
+        "scriptName": "02.18 Display: Leaked Story Review Drawer",
+        "findRegex": r"/<\s*(story_review|storyreview|story_plan|lightning)\b[^>]*>\s*([\s\S]*?)\s*<\/\s*\1\s*>[ \t]*\r?\n?/gi",
+        "replaceString": (
+            '<details class="sola-story-review" style="margin-bottom:0.65em;opacity:0.68;font-size:0.84em;'
+            'border-bottom:1px solid rgba(160,150,140,0.22);padding-bottom:0.35em;">'
+            '<summary style="cursor:pointer;user-select:none;letter-spacing:0.04em;opacity:0.85;">Story Review</summary>'
+            '<div style="white-space:pre-line;padding:0.45em 0.65em;margin-top:0.3em;'
+            'border-left:2px solid rgba(160,150,140,0.35);line-height:1.45;">$2</div></details>\n'
+        ),
+        "trimStrings": [],
+        "placement": [2],
+        "disabled": False,
+        "runOnEdit": False,
+        "markdownOnly": True,
+        "promptOnly": False,
+        "minDepth": None,
+        "maxDepth": None,
+        "substituteRegex": 0,
+        "description": "Collapses any leaked <story_review>, <storyreview>, <story_plan>, or <lightning> block into a clickable drawer.",
+    }
     idx_9902, _ = find_by_prefix("99.02 ")
     regex_scripts.insert(idx_9902, ws_display)
+    regex_scripts.insert(idx_9902 + 1, sr_display)
     changes.append(f"[{idx_9902}] Added 02.14 Display: World State Drawer (collapsed clickable <details>)")
+    changes.append(f"[{idx_9902 + 1}] Added 02.18 Display: Leaked Story Review Drawer (collapsed clickable <details>)")
 
-    # 6. Add missing promptOnly Savers (minDepth: 2) for <world_state>, <bodies>, <arrow>
+    # 6. Add missing promptOnly Savers for <world_state>, <bodies>, <arrow> (minDepth=2) and leaked review blocks (minDepth=1)
     new_savers = [
         {
             "id": "501a0001000040008000000000000102",
@@ -1898,10 +1922,26 @@ def apply_regex_fixes(regex_scripts):
             "substituteRegex": 0,
             "description": "Strips older <arrow> blocks from prompt history.",
         },
+        {
+            "id": "501a0001000040008000000000000106",
+            "scriptName": "02.19 Saver: Leaked Story Review",
+            "findRegex": r"/<\s*(story_review|storyreview|story_plan|lightning)\b[\s\S]*?<\/\s*\1\s*>[ \t]*\r?\n?/gi",
+            "replaceString": "",
+            "trimStrings": [],
+            "placement": [2],
+            "disabled": False,
+            "runOnEdit": False,
+            "markdownOnly": False,
+            "promptOnly": True,
+            "minDepth": 1,
+            "maxDepth": None,
+            "substituteRegex": 0,
+            "description": "Strips any leaked <story_review>, <storyreview>, <story_plan>, or <lightning> blocks from history immediately on the next turn.",
+        },
     ]
     regex_scripts.extend(new_savers)
     for ns in new_savers:
-        changes.append(f"[end] Added {ns['scriptName']} (promptOnly, minDepth=2)")
+        changes.append(f"[end] Added {ns['scriptName']} (promptOnly, minDepth={ns['minDepth']})")
 
     return changes
 
@@ -2285,6 +2325,14 @@ def verify(orig, new_data):
         if empty_tags:
             errors.append(f"Empty XML tags {empty_tags} in {name} when optional modules are off!")
 
+    # 5b. Check no planning XML wrapper tags (<story_review>, <storyreview>, <story_plan>, <lightning>) reach the model
+    for label, ov in [("default", None), ("lightning", {IDS["story_review"]: False, IDS["lightning"]: True})]:
+        em_chk, _ = simulate(disk, ov)
+        for name, _, txt in em_chk:
+            leaked_tags = re.findall(r"<\s*/?\s*(?:story_review|storyreview|story_plan|lightning)\b", txt, re.I)
+            if leaked_tags:
+                errors.append(f"Planning XML tag(s) {leaked_tags} found in rendered {label} prompt ({name})!")
+
     # 6. Verify all regex scripts compile & test our fixes in Node.js
     node_verify = r"""
     const fs = require('fs');
@@ -2315,6 +2363,21 @@ def verify(orig, new_data):
     }
     if (!mdOut.includes('data-tone="whisper"') && !mdOut.includes('font-style:italic')) {
       throw new Error('Dialogue color + whisper failed: ' + mdOut);
+    }
+    // Test leaked <story_review>/<storyreview>/<story_plan>/<lightning> display drawer (collapsed) & depth-1 Saver
+    for (const tag of ['story_review', 'storyreview', 'story_plan', 'lightning']) {
+      const leakedSample = `<${tag}>\n1. Direction: Hallway camera\n2. World Force: Voss arrives\n</${tag}>\nShe opens the door.\n\n<world_state>\nScene: Hall\n</world_state>`;
+      const leakedMd = runPipeline(leakedSample, 'md', 0);
+      if (!leakedMd.includes('<details class="sola-story-review"') || !leakedMd.includes('1. Direction: Hallway camera\n2. World Force: Voss arrives') || !leakedMd.includes('She opens the door.')) {
+        throw new Error(`Leaked <${tag}> display drawer failed: ` + leakedMd);
+      }
+      if (leakedMd.includes(`<${tag}>`) || leakedMd.includes(`</${tag}>`)) {
+        throw new Error(`Raw <${tag}> tag remained after display pipeline: ` + leakedMd);
+      }
+      const leakedPr1 = runPipeline(leakedSample, 'pr', 1);
+      if (leakedPr1.includes(`<${tag}`) || leakedPr1.includes('Hallway camera') || !leakedPr1.includes('She opens the door.') || !leakedPr1.includes('<world_state>')) {
+        throw new Error(`Leaked <${tag}> Saver failed at depth 1: ` + JSON.stringify(leakedPr1));
+      }
     }
     // Test <world_state>, <bodies>, <arrow>, <tilt deg="5"> Savers at depth=6
     const saverSample = `<tilt deg="5">dizzy</tilt> Prose.\nRetired: None\n<world_state>\nScene: X\n</world_state>\n<bodies>\nMara | sprain\n</bodies>\n<arrow>\nGamble: jump\n</arrow>`;
