@@ -3,7 +3,7 @@
 Run:  python3 scripts/sola_v52_overhaul.py
 It reads the V5.1 preset (left untouched) and writes the V5.2 copy next to it, overwriting
 any earlier V5.2. Every text edit asserts that its anchor occurs exactly once.
-Preset settings are copied unchanged; three regex scripts get label edits (section 5).
+Preset settings are copied unchanged; three regex scripts get label edits (section 5) and scripts for removed trackers are deleted (section 6).
 """
 import json, os, sys, copy, re
 sys.path.insert(0, os.path.dirname(__file__))
@@ -425,6 +425,34 @@ RX["03.09 Card: Bond & Chemistry Radar"]["scriptName"] = "03.09 Card: People (Bo
 # Story Movement's line is a plain clause, not Sola's note
 rx("03.07 Story Movement", "replaceString", '<span class="panel-label">Sola’s Note</span>', '<span class="panel-label">Carried by</span>')
 
+
+# ====================================================================== 6. delete regex scripts that V5.2 output never matches (approved by the user)
+DEAD_PREFIX = ("13.", "18.")  # Infirmary body cards, Marginalia footnotes
+DEAD = {
+    # Sola's Board card and its escapes
+    "01.06a", "01.06b", "01.06c", "01.06d", "01.06e", "01.06f", "01.06g", "01.06h", "01.06i", "01.06j", "01.06k",
+    "01.06l", "01.06m", "01.06n", "01.06o", "01.06p", "01.06q", "01.06r", "01.06s",
+    "01.02",   # Sola: asides inside tracker cards
+    "01.08",   # HUD digest T/F/D/Y scores
+    "02.01", "02.02", "02.03", "02.07", "02.08", "02.09", "02.13",   # savers for removed tags
+    "03.01", "03.08",                     # Feeling Engine
+    "03.11", "03.12", "03.12a",           # Thought Engine
+    "03.14a", "03.15", "03.15a", "03.16", # Wardrobe and Inventory cards
+    "03.17", "03.17a", "03.17b", "03.17c", "03.17d", "03.17e",  # Scene Cast card
+    "03.18", "03.19",                     # Notebook card
+    "03.20", "03.20a", "03.21",           # trait ledger, Character Matrix
+    "03.22", "03.23", "03.24", "03.25", "03.26", "03.27",       # Heart Engine
+    "06.01", "06.02", "06.03", "06.04", "06.05",                # Vault voice, rating, dare
+    "06.27",   # Escalation chip
+}
+before = len(d["extensions"]["regex_scripts"])
+gone = [r["scriptName"] for r in d["extensions"]["regex_scripts"]
+        if r["scriptName"].split(" ")[0] in DEAD or r["scriptName"].startswith(DEAD_PREFIX)]
+found = {n.split(" ")[0] for n in gone}
+assert DEAD <= found, DEAD - found
+d["extensions"]["regex_scripts"] = [r for r in d["extensions"]["regex_scripts"] if r["scriptName"] not in gone]
+print("regex scripts:", before, "->", len(d["extensions"]["regex_scripts"]), f"({len(gone)} removed)")
+
 # ====================================================================== write
 for p in d["prompts"]:
     assert p["identifier"] in P
@@ -435,5 +463,6 @@ removed_vars = ("sola_opt_board", "sola_opt_fengine", "sola_opt_thought", "sola_
 for p in d["prompts"]:
     for v in removed_vars:
         assert not re.search(r"\{\{(getvar|#?setvar)::%s\b" % v, p.get("content") or ""), (p["name"], v)
+d["name"] = "☀️ 🧡 Sola V5.2 Flame ST - Complete 🧡 ☀️"
 open(DST, "w", encoding="utf-8").write(json.dumps(d, indent=2, ensure_ascii=False))
 print("wrote", os.path.normpath(DST), "|", len(d["prompts"]), "prompts,", len(order), "in order")

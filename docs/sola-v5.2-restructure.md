@@ -134,7 +134,29 @@ To keep the displays working without further regex edits:
 
 I checked this by running the display regexes on a sample V5.2 reply in a browser. The chart, chips, the gold Easel row labels, the People card, the Story Movement card and the Chatterbox all render.
 
-Scripts that now match nothing are left in place. They are harmless, and deleting them would shrink the file without changing anything on screen. These are the Board (01.06*), Feeling/Thought/Heart/Matrix cards and savers, Wardrobe/Inventory/Scene Cast/Infirmary cards, the Vault rating and dare (06.01–06.05), the Escalation chip (06.27) and the Marginalia footnote (18.*).
+### Deleted: scripts that matched nothing
+
+You approved deleting the 166 scripts whose tags V5.2 never produces. Section 6 of the build script removes them. The regex scripts go from 492 to 326, and the file from 1.59 MB to 1.12 MB.
+
+| Removed | Scripts |
+|---|---|
+| Infirmary body cards | 13.* |
+| Marginalia footnotes | 18.* |
+| Sola's Board | 01.06a–s |
+| tracker `Sola:` asides | 01.02 |
+| T/F/D/Y digest chips | 01.08 |
+| Feeling, Thought, Heart, Matrix, Notebook, Wardrobe, Inventory and Scene Cast cards | 03.01, 03.08, 03.11–03.12a, 03.14a–03.27 |
+| Savers for removed tags | 02.01–02.03, 02.07–02.09, 02.13 |
+| Vault voice, rating and dare | 06.01–06.05 |
+| Escalation chip | 06.27 |
+
+Kept:
+- everything that still matches V5.2 output, including the audit renderers for when Easel: Audit is on;
+- scripts that were already disabled in V5.1.
+
+The display of a sample V5.2 reply is byte-for-byte the same before and after the deletion.
+
+**Old chats:** a chat started on V5.1 still holds the old tracker blocks (`<fengine>`, `<sola_board>` and so on). Under V5.2 those old messages show the raw text, and those blocks are no longer trimmed from history. Use V5.1 for old chats, or start new chats on V5.2.
 
 ## Not done: the bucket restructure (Q10)
 
@@ -159,3 +181,23 @@ The plan was to let modules append to shared buckets with `{{addvar}}`, so addin
 - **Thoughts on the page.** With Third Camera, check that the first replies show no italic thoughts or "she wonders" lines. If they slip in, the narrator's rules are what to strengthen.
 - **The Easel chart.** If a model drops a section header, the Easel falls back to the plain card. Nothing breaks, but the folding chart won't draw.
 - **People.** Turn it on if you miss the relationship card. It is off by default because Story Review already plans want and mask every turn.
+
+## Tested in SillyTavern 1.19.1
+
+I ran a real SillyTavern 1.19.1 in the sandbox. A local stand-in server played the model: it recorded each request and replied with a fixed sample. I imported V5.2, allowed its regex scripts, and chatted with a test character.
+
+- **Prompt assembly:** SillyTavern's own macro engine built the prompt (about 71k characters), with no leftover `{{...}}` macros. Everything the design calls for was present:
+  - the camera narrator and present tense;
+  - no italic-thought rule;
+  - no Monitor, no People, no thought hovers;
+  - Easel section 0 "Off" and the Withheld field in V;
+  - the Chatterbox's occasional texts, including the dare;
+  - THREADS in its open-loops form;
+  - Prose Standards' anti-slop section;
+  - "character truth" in Authentic NPCs;
+  - the Gemini patch.
+- **Display:** the HUD, the six-section Easel chart (status and gear chips, gold labels for Wardrobe, Bodies and Withheld), the People card (Motives and Mask labels), the Story Movement card ("Carried by") and the Chatterbox bubbles all rendered. No raw tags were left.
+- **History:** after 8 turns, older replies reached the model as prose only. The savers strip the HUD, Easel, People, Story Movement and Chatterbox blocks once they're old enough.
+- **Fixed during testing:** the preset's internal name still said V5.1. It now says V5.2.
+
+Not tested: real model writing quality. That needs your Gemini key and a real chat.
